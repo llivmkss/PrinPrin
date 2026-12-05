@@ -113,31 +113,8 @@ class TestAdminWeb(TestCase):
             booking["id"],
         )
 
-    def test_admin_can_cancel_booking(self) -> None:
-        """Отмена меняет статус и освобождает столик."""
-        booking = self.create_test_booking()
+    def test_admin_panel_has_no_cancel(self) -> None:
+        """В панели администратора нет отмены бронирований."""
+        response = self.client.get("/static/admin.js")
 
-        cancelled = self.client.post(
-            f"/api/admin/bookings/{booking['id']}/cancel",
-            headers=self.auth_headers(),
-        )
-
-        self.assertEqual(cancelled.status_code, 200)
-        self.assertEqual(
-            cancelled.json()["status"],
-            "отменено",
-        )
-
-        occupancy = self.client.get(
-            "/api/admin/occupancy",
-            params={"day": "2030-05-12"},
-            headers=self.auth_headers(),
-        )
-
-        self.assertEqual(occupancy.status_code, 200)
-
-        first_table = next(
-            item for item in occupancy.json() if item["table"]["number"] == 1
-        )
-
-        self.assertEqual(first_table["bookings"], [])
+        self.assertNotIn("/cancel", response.text)

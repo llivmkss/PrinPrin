@@ -6,11 +6,9 @@ from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import Path
 from fastapi import Query
-from sqlalchemy.orm import Session
 
 from marusya.api.dependencies import get_booking_service
 from marusya.api.dependencies import get_current_admin
-from marusya.api.dependencies import get_session
 from marusya.dtos.requests import OccupancySearchRequest
 from marusya.dtos.responses import BookingResponse
 from marusya.dtos.responses import TableOccupancyResponse
@@ -60,22 +58,3 @@ def get_occupancy(
     return [
         TableOccupancyResponse.model_validate(occupancy) for occupancy in occupancies
     ]
-
-
-@router.post(
-    "/bookings/{booking_id}/cancel",
-    response_model=BookingResponse,
-)
-def cancel_booking(
-    booking_id: Annotated[int, Path(gt=0)],
-    service: Annotated[BookingService, Depends(get_booking_service)],
-    session: Annotated[Session, Depends(get_session)],
-) -> BookingResponse:
-    """Отменяет бронирование от имени администратора."""
-    booking = service.cancel_booking(booking_id)
-
-    response = BookingResponse.model_validate(booking)
-
-    session.commit()
-
-    return response

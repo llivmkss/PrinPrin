@@ -4,8 +4,8 @@ from datetime import datetime
 
 from marusya.cli.console import CANCEL_WORD
 from marusya.cli.console import Console
-from marusya.errors import TableUnavailableError
 from marusya.cli.formatters import Formatter
+from marusya.errors import TableUnavailableError
 from marusya.models import Booking
 from marusya.models import Restaurant
 from marusya.models import Table

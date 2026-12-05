@@ -6,11 +6,11 @@ from marusya.cli.admin_menu import AdminMenu
 from marusya.cli.app import ConsoleApp
 from marusya.cli.client_menu import ClientMenu
 from marusya.cli.console import Console
+from marusya.cli.formatters import Formatter
 from marusya.database.repositories import SqlAdminRepository
 from marusya.database.repositories import SqlBookingRepository
 from marusya.database.repositories import SqlTableRepository
 from marusya.database.session import SessionFactory
-from marusya.cli.formatters import Formatter
 from marusya.security import PasswordHasher
 from marusya.seed import RESTAURANT
 from marusya.services import AuthService

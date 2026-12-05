@@ -131,7 +131,7 @@ function renderBookings(bookings) {
             "Бронирований пока нет."
         );
 
-        cell.colSpan = 8;
+        cell.colSpan = 7;
         cell.className = "empty-cell";
         bookingsBody.append(row);
         return;
@@ -158,25 +158,6 @@ function renderBookings(bookings) {
         statusCell.append(status);
         row.append(statusCell);
 
-        const actionCell = document.createElement("td");
-
-        if (booking.status === "активно") {
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.className = "small-button";
-            button.textContent = "Отменить";
-
-            button.addEventListener("click", () => {
-                cancelBooking(booking, button);
-            });
-
-            actionCell.append(button);
-        } else {
-            actionCell.textContent = "—";
-        }
-
-        row.append(actionCell);
         bookingsBody.append(row);
     }
 }
@@ -283,51 +264,6 @@ async function refreshOccupancy() {
         showMessage(occupancyStatus, "Расписание загружено.");
     } catch (error) {
         handleError(error, occupancyStatus);
-    }
-}
-
-async function cancelBooking(booking, button) {
-    const confirmed = window.confirm(
-        `Отменить бронирование №${booking.id} ` +
-        `для клиента ${booking.customer_name}?`
-    );
-
-    if (!confirmed) {
-        return;
-    }
-
-    const usedAuthorization = authorization;
-
-    if (!usedAuthorization) {
-        return;
-    }
-
-    button.disabled = true;
-
-    try {
-        await apiRequest(
-            `/api/admin/bookings/${booking.id}/cancel`,
-            usedAuthorization,
-            { method: "POST" }
-        );
-
-        if (authorization !== usedAuthorization) {
-            return;
-        }
-
-        await refreshBookings();
-        await refreshOccupancy();
-
-        if (authorization === usedAuthorization) {
-            showMessage(
-                bookingsStatus,
-                `Бронирование №${booking.id} отменено.`
-            );
-        }
-    } catch (error) {
-        handleError(error, bookingsStatus);
-    } finally {
-        button.disabled = false;
     }
 }
 

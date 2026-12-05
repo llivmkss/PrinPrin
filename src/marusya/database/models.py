@@ -38,7 +38,7 @@ class DiningTable(Base):
     zone: Mapped[str] = mapped_column(String(50))
     is_available: Mapped[bool] = mapped_column(default=True)
 
-    bookings: Mapped[list["Booking"]] = relationship(
+    bookings: Mapped[list["BookingTable"]] = relationship(
         back_populates="table",
         passive_deletes=True,
     )
@@ -67,7 +67,7 @@ class Feature(Base):
     )
 
 
-class Booking(Base):
+class BookingTable(Base):
     """Бронирование столика."""
 
     __tablename__ = "bookings"

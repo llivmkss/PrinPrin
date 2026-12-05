@@ -31,7 +31,7 @@ class SqlTableRepository(TableRepository):
 
     def get(self, number: int) -> Table | None:
         """Возвращает столик по номеру или None, если такого нет."""
-        row = self.__session.get(db.DiningTable, number)
+        row = self.__session.get(db.DiningTable, number, with_for_update=True)
         return None if row is None else self.__to_domain(row)
 
     def list_all(self) -> list[Table]:
@@ -64,14 +64,14 @@ class SqlBookingRepository(BookingRepository):
 
     def add(self, booking: Booking) -> None:
         """Сохраняет новое бронирование."""
-        row = db.Booking(id=booking.id)
+        row = db.BookingTable(id=booking.id)
         self.__fill(row, booking)
         self.__session.add(row)
         self.__session.flush()
 
     def update(self, booking: Booking) -> None:
         """Заменяет сохранённое бронирование с тем же идентификатором."""
-        row = self.__session.get(db.Booking, booking.id)
+        row = self.__session.get(db.BookingTable, booking.id)
         if row is None:
             raise LookupError(f"Бронирование {booking.id} не найдено в базе.")
         self.__fill(row, booking)
@@ -79,25 +79,25 @@ class SqlBookingRepository(BookingRepository):
 
     def get(self, booking_id: int) -> Booking | None:
         """Возвращает бронирование по идентификатору или None."""
-        row = self.__session.get(db.Booking, booking_id)
+        row = self.__session.get(db.BookingTable, booking_id)
         return None if row is None else self.__to_domain(row)
 
     def list_all(self) -> list[Booking]:
         """Возвращает все бронирования, включая отменённые."""
-        statement = select(db.Booking).order_by(db.Booking.id)
+        statement = select(db.BookingTable).order_by(db.BookingTable.id)
         return [self.__to_domain(row) for row in self.__session.scalars(statement)]
 
     def list_by_table(self, table_number: int) -> list[Booking]:
         """Возвращает все бронирования указанного столика."""
         statement = (
-            select(db.Booking)
-            .where(db.Booking.table_number == table_number)
-            .order_by(db.Booking.id)
+            select(db.BookingTable)
+            .where(db.BookingTable.table_number == table_number)
+            .order_by(db.BookingTable.id)
         )
         return [self.__to_domain(row) for row in self.__session.scalars(statement)]
 
     @staticmethod
-    def __fill(row: db.Booking, booking: Booking) -> None:
+    def __fill(row: db.BookingTable, booking: Booking) -> None:
         """Переносит поля бронирования в строку таблицы."""
         row.table_number = booking.table_number
         row.guests = booking.guests
@@ -107,7 +107,7 @@ class SqlBookingRepository(BookingRepository):
         row.status = _STATUS_TO_DB[booking.status]
 
     @staticmethod
-    def __to_domain(row: db.Booking) -> Booking:
+    def __to_domain(row: db.BookingTable) -> Booking:
         """Превращает строку таблицы в объект предметной области."""
         return Booking(
             id=row.id,

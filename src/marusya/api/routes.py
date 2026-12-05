@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter
 from fastapi import Depends
+from fastapi import Path
 from fastapi import Query
 from sqlalchemy.orm import Session
 
@@ -58,6 +59,33 @@ def create_booking(
         customer_name=request.customer_name,
         customer_phone=request.customer_phone,
     )
+
+    response = BookingResponse.model_validate(booking)
+
+    session.commit()
+
+    return response
+
+
+@router.get("/bookings/{booking_id}", response_model=BookingResponse)
+def get_booking(
+    booking_id: Annotated[int, Path(gt=0)],
+    service: Annotated[BookingService, Depends(get_booking_service)],
+) -> BookingResponse:
+    """Возвращает бронирование по идентификатору."""
+    booking = service.get_booking(booking_id)
+
+    return BookingResponse.model_validate(booking)
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: Annotated[int, Path(gt=0)],
+    service: Annotated[BookingService, Depends(get_booking_service)],
+    session: Annotated[Session, Depends(get_session)],
+) -> BookingResponse:
+    """Отменяет бронирование по запросу клиента."""
+    booking = service.cancel_booking(booking_id)
 
     response = BookingResponse.model_validate(booking)
 

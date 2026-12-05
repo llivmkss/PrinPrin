@@ -17,10 +17,10 @@ function showMessage(element, message, type = "") {
 }
 
 async function readApiResponse(response) {
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        let message = "Не удалось выполнить запрос.";
+        let message = "Не удалось выполнить запрос. Попробуйте позже.";
 
         if (typeof data.detail === "string") {
             message = data.detail;
@@ -171,5 +171,85 @@ bookingForm.addEventListener("submit", async (event) => {
         showMessage(bookingStatus, error.message, "error");
     } finally {
         button.disabled = false;
+    }
+});
+
+const cancelToggle = document.querySelector("#cancel-toggle");
+const cancelPanel = document.querySelector("#cancel-panel");
+const cancelForm = document.querySelector("#cancel-form");
+const cancelIdInput = document.querySelector("#cancel-id");
+const cancelInfo = document.querySelector("#cancel-info");
+const cancelDetails = document.querySelector("#cancel-details");
+const cancelConfirm = document.querySelector("#cancel-confirm");
+const cancelStatus = document.querySelector("#cancel-status");
+
+let bookingToCancel = null;
+
+cancelToggle.addEventListener("click", () => {
+    cancelPanel.hidden = !cancelPanel.hidden;
+});
+
+cancelForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    cancelInfo.hidden = true;
+    bookingToCancel = null;
+    showMessage(cancelStatus, "Ищем бронирование...");
+
+    try {
+        const response = await fetch(`/api/bookings/${cancelIdInput.value}`);
+        const booking = await readApiResponse(response);
+
+        bookingToCancel = booking;
+        cancelDetails.textContent =
+            `Бронирование №${booking.id}: столик ${booking.table_number}, ` +
+            `${new Date(booking.start).toLocaleString("ru-RU")}, ` +
+            `гостей: ${booking.guests}, статус: ${booking.status}`;
+
+        const cancellable = booking.status === "активно";
+
+        cancelConfirm.hidden = !cancellable;
+        cancelInfo.hidden = false;
+
+        if (cancellable) {
+            showMessage(cancelStatus, "");
+        } else {
+            showMessage(
+                cancelStatus,
+                "Это бронирование уже отменено.",
+                "error"
+            );
+        }
+    } catch (error) {
+        showMessage(cancelStatus, error.message, "error");
+    }
+});
+
+cancelConfirm.addEventListener("click", async () => {
+    if (bookingToCancel === null) {
+        return;
+    }
+
+    cancelConfirm.disabled = true;
+
+    try {
+        const response = await fetch(
+            `/api/bookings/${bookingToCancel.id}/cancel`,
+            { method: "POST" }
+        );
+
+        await readApiResponse(response);
+
+        cancelInfo.hidden = true;
+        showMessage(
+            cancelStatus,
+            `Бронирование №${bookingToCancel.id} отменено.`,
+            "success"
+        );
+        bookingToCancel = null;
+    } catch (error) {
+        showMessage(cancelStatus, error.message, "error");
+    } finally {
+        cancelConfirm.disabled = false;
     }
 });

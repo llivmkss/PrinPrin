@@ -144,66 +144,15 @@ class TestAdminAPI(TestCase):
         )
         self.assertEqual(occupancies[1]["bookings"], [])
 
-    def test_admin_cancels_booking(self) -> None:
-        """Администратор отменяет бронь, а изменение сохраняется."""
+    def test_admin_cannot_cancel_booking(self) -> None:
+        """Администратор только просматривает: отмены у него нет."""
         response = self.client.post(
             f"/api/admin/bookings/{self.booking.id}/cancel",
             headers=self.auth_headers(),
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["status"], "отменено")
-
-        booking = self.booking_service.get_booking(self.booking.id)
-
-        self.assertEqual(booking.status, BookingStatus.CANCELLED)
-        self.session.commit.assert_called_once()
-
-    def test_admin_cannot_cancel_twice(self) -> None:
-        """Повторная отмена возвращает конфликт 409."""
-        url = f"/api/admin/bookings/{self.booking.id}/cancel"
-
-        first = self.client.post(
-            url,
-            headers=self.auth_headers(),
-        )
-        second = self.client.post(
-            url,
-            headers=self.auth_headers(),
-        )
-
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.status_code, 409)
-        self.session.commit.assert_called_once()
-
-    def test_admin_cannot_cancel_missing_booking(self) -> None:
-        """Нельзя отменить несуществующее бронирование."""
-        response = self.client.post(
-            "/api/admin/bookings/999/cancel",
-            headers=self.auth_headers(),
-        )
-
-        self.assertEqual(response.status_code, 404)
-        self.session.commit.assert_not_called()
-
-    def test_unauthorized_user_cannot_cancel(self) -> None:
-        """Пользователь без пароля не может отменить чужую бронь."""
-        response = self.client.post(
-            f"/api/admin/bookings/{self.booking.id}/cancel",
-        )
-
-        self.assertEqual(response.status_code, 401)
+        self.assertIn(response.status_code, (404, 405))
         self.assertEqual(
             self.booking_service.get_booking(self.booking.id).status,
             BookingStatus.ACTIVE,
         )
-        self.session.commit.assert_not_called()
-
-    def test_invalid_booking_id(self) -> None:
-        """Нулевой идентификатор бронирования отклоняется."""
-        response = self.client.get(
-            "/api/admin/bookings/0",
-            headers=self.auth_headers(),
-        )
-
-        self.assertEqual(response.status_code, 422)

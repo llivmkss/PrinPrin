@@ -1,8 +1,8 @@
 """Действия администратора: вход, просмотр броней и занятости столиков."""
 
 from marusya.cli.console import Console
-from marusya.errors import AuthenticationError
 from marusya.cli.formatters import Formatter
+from marusya.errors import AuthenticationError
 from marusya.models import Admin
 from marusya.services import AuthService
 from marusya.services import BookingService

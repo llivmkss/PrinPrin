@@ -153,6 +153,50 @@ class TestBookingAPI(TestCase):
         self.assertEqual(response.status_code, 422)
         self.session.commit.assert_not_called()
 
+    def test_get_booking(self) -> None:
+        """Клиент получает бронирование по идентификатору."""
+        created = self.client.post("/api/bookings", json=self.booking_data()).json()
+
+        response = self.client.get(f"/api/bookings/{created['id']}")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["customer_name"], "Анна")
+
+    def test_get_missing_booking(self) -> None:
+        """Несуществующее бронирование возвращает 404."""
+        response = self.client.get("/api/bookings/999")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_client_cancels_booking(self) -> None:
+        """Клиент отменяет бронь, статус меняется и изменение сохраняется."""
+        created = self.client.post("/api/bookings", json=self.booking_data()).json()
+        self.session.commit.reset_mock()
+
+        response = self.client.post(f"/api/bookings/{created['id']}/cancel")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "отменено")
+        self.session.commit.assert_called_once()
+
+    def test_client_cannot_cancel_twice(self) -> None:
+        """Повторная отмена возвращает 409."""
+        created = self.client.post("/api/bookings", json=self.booking_data()).json()
+        url = f"/api/bookings/{created['id']}/cancel"
+
+        first = self.client.post(url)
+        second = self.client.post(url)
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 409)
+
+    def test_client_cannot_cancel_missing(self) -> None:
+        """Отмена несуществующей брони возвращает 404 без сохранения."""
+        response = self.client.post("/api/bookings/999/cancel")
+
+        self.assertEqual(response.status_code, 404)
+        self.session.commit.assert_not_called()
+
     def test_openapi_documentation(self) -> None:
         """FastAPI генерирует спецификацию OpenAPI."""
         response = self.client.get("/openapi.json")
