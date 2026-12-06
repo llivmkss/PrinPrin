@@ -8,9 +8,12 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from marusya.api.admin_routes import router as admin_router
 from marusya.api.demo import configure_demo
-from marusya.api.routes import router
+from marusya.api.routers.admin import bookings_router as admin_bookings_router
+from marusya.api.routers.admin import occupancy_router as admin_occupancy_router
+from marusya.api.routers.bookings import router as bookings_router
+from marusya.api.routers.restaurant import router as restaurant_router
+from marusya.api.routers.tables import router as tables_router
 from marusya.errors import AppError
 from marusya.errors import BookingNotFoundError
 from marusya.errors import CancellationError
@@ -19,13 +22,39 @@ from marusya.web.routes import router as web_router
 
 STATIC_DIRECTORY = Path(__file__).resolve().parents[1] / "web" / "static"
 
+API_PREFIX = "/api/v1"
+
+TAGS_METADATA = [
+    {
+        "name": "Ресторан",
+        "description": "Основная информация о ресторане «Маруся».",
+    },
+    {
+        "name": "Столики",
+        "description": "Поиск свободных столиков по времени и числу гостей.",
+    },
+    {
+        "name": "Бронирования",
+        "description": "Создание, просмотр и отмена бронирований клиентом.",
+    },
+    {
+        "name": "Администратор",
+        "description": "Защищённые операции просмотра бронирований и занятости.",
+    },
+]
+
 
 def create_app(*, demo_mode: bool | None = None) -> FastAPI:
     """Создаёт веб-приложение и подключает маршруты."""
     app = FastAPI(
         title="Маруся — система бронирования столиков",
-        description="API и веб-интерфейс ресторана «Маруся».",
-        version="0.3.0",
+        description=(
+            "REST API ресторана «Маруся» для поиска свободных столиков, "
+            "создания и отмены бронирований, а также просмотра занятости "
+            "столиков администратором."
+        ),
+        version="1.0.0",
+        openapi_tags=TAGS_METADATA,
     )
 
     if demo_mode is None:
@@ -33,8 +62,25 @@ def create_app(*, demo_mode: bool | None = None) -> FastAPI:
 
     app.state.demo_mode = demo_mode
 
-    app.include_router(router)
-    app.include_router(admin_router)
+    api_routers = (
+        restaurant_router,
+        tables_router,
+        bookings_router,
+        admin_bookings_router,
+        admin_occupancy_router,
+    )
+
+    for api_router in api_routers:
+        app.include_router(
+            api_router,
+            prefix=API_PREFIX,
+        )
+        app.include_router(
+            api_router,
+            prefix="/api",
+            include_in_schema=False,
+        )
+
     app.include_router(web_router)
 
     app.mount(
