@@ -1,4 +1,9 @@
+
 .venv/
 __pycache__/
 .ruff_cache/
 .env
+
+.coverage
+.coverage.*
+htmlcov/
