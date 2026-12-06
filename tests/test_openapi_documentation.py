@@ -24,7 +24,7 @@ EXPECTED_RESPONSES = {
         "404",
         "422",
     },
-    ("/api/v1/admin/occupancy", "get"): {"200", "401", "422"},
+    ("/api/v1/admin/occupancy", "get"): {"200", "400", "401", "422"},
 }
 
 

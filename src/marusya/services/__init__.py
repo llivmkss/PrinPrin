@@ -121,6 +121,11 @@ class BookingService:
 
     def occupancy_for_date(self, day: date) -> list[TableOccupancy]:
         """Возвращает для каждого столика его действующие брони на указанную дату."""
+        if day == date.max:
+            raise ValidationError(
+                "Дата просмотра занятости выходит за допустимый диапазон."
+            )
+
         day_start = datetime.combine(day, time.min)
         day_end = day_start + timedelta(days=1)
         occupancies: list[TableOccupancy] = []
@@ -137,9 +142,15 @@ class BookingService:
         return occupancies
 
     def __check_request(self, start: datetime, guests: int) -> None:
-        """Проверяет, что время не в прошлом, а количество гостей положительное."""
+        """Проверяет допустимость времени бронирования и количества гостей."""
         if start < self.__clock():
             raise ValidationError("Дата и время бронирования не могут быть в прошлом.")
+
+        if start > datetime.max - BOOKING_DURATION:
+            raise ValidationError(
+                "Время окончания бронирования выходит за допустимый диапазон."
+            )
+
         Booking.validate_guests(guests)
 
     @staticmethod
