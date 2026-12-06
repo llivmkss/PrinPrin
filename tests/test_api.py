@@ -202,4 +202,4 @@ class TestBookingAPI(TestCase):
         response = self.client.get("/openapi.json")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("/api/bookings", response.json()["paths"])
+        self.assertIn("/api/v1/bookings", response.json()["paths"])

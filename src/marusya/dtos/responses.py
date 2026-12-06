@@ -131,7 +131,7 @@ class TableOccupancyResponse(DomainResponse):
     """Занятость столика и список его действующих бронирований."""
 
     table: TableResponse = Field(
-        description="Информация о столике.",
+        description="Столик, для которого отображается занятость.",
         examples=[
             {
                 "number": 3,
