@@ -14,14 +14,23 @@ from marusya.dtos.responses import BookingResponse
 from marusya.dtos.responses import TableOccupancyResponse
 from marusya.services import BookingService
 
-router = APIRouter(
-    prefix="/api/admin",
+bookings_router = APIRouter(
+    prefix="/admin/bookings",
+    tags=["Администратор"],
+    dependencies=[Depends(get_current_admin)],
+)
+
+occupancy_router = APIRouter(
+    prefix="/admin/occupancy",
     tags=["Администратор"],
     dependencies=[Depends(get_current_admin)],
 )
 
 
-@router.get("/bookings", response_model=list[BookingResponse])
+@bookings_router.get(
+    "",
+    response_model=list[BookingResponse],
+)
 def list_bookings(
     service: Annotated[BookingService, Depends(get_booking_service)],
 ) -> list[BookingResponse]:
@@ -31,8 +40,8 @@ def list_bookings(
     return [BookingResponse.model_validate(booking) for booking in bookings]
 
 
-@router.get(
-    "/bookings/{booking_id}",
+@bookings_router.get(
+    "/{booking_id}",
     response_model=BookingResponse,
 )
 def get_booking(
@@ -41,11 +50,12 @@ def get_booking(
 ) -> BookingResponse:
     """Возвращает информацию о бронировании по идентификатору."""
     booking = service.get_booking(booking_id)
+
     return BookingResponse.model_validate(booking)
 
 
-@router.get(
-    "/occupancy",
+@occupancy_router.get(
+    "",
     response_model=list[TableOccupancyResponse],
 )
 def get_occupancy(
