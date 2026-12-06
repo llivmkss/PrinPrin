@@ -1,4 +1,3 @@
-
 """Создание веб-приложения FastAPI."""
 
 import os
@@ -18,9 +17,7 @@ from marusya.errors import CancellationError
 from marusya.errors import TableUnavailableError
 from marusya.web.routes import router as web_router
 
-STATIC_DIRECTORY = (
-    Path(__file__).resolve().parents[1] / "web" / "static"
-)
+STATIC_DIRECTORY = Path(__file__).resolve().parents[1] / "web" / "static"
 
 
 def create_app(*, demo_mode: bool | None = None) -> FastAPI:
