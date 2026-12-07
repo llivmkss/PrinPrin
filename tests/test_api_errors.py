@@ -27,6 +27,8 @@ class TestApiErrors(TestCase):
         """Создаёт приложение с изолированными зависимостями."""
         self.app = create_app(demo_mode=True)
 
+        self.bookings = InMemoryBookingRepository()
+
         self.service = BookingService(
             InMemoryTableRepository(
                 [
@@ -37,7 +39,7 @@ class TestApiErrors(TestCase):
                     )
                 ]
             ),
-            InMemoryBookingRepository(),
+            self.bookings,
             clock=lambda: datetime(2030, 5, 12, 18, 0),
         )
 
@@ -248,7 +250,7 @@ class TestApiErrors(TestCase):
         )
 
     def test_integrity_error_returns_safe_response(self) -> None:
-        """SQL-ошибка не раскрывает внутренние данные клиенту."""
+        """Ошибка сохранения не раскрывает внутренние данные клиенту."""
         error = IntegrityError(
             "INSERT INTO bookings",
             {"customer_phone": "private-data"},
@@ -257,10 +259,10 @@ class TestApiErrors(TestCase):
 
         with (
             patch.object(
-                self.service,
-                "create_booking",
+                self.bookings,
+                "add",
                 side_effect=error,
-            ),
+            ) as repository_add,
             self.assertLogs(
                 "marusya.api.errors",
                 level="WARNING",
@@ -270,6 +272,8 @@ class TestApiErrors(TestCase):
                 f"{API_PREFIX}/bookings",
                 json=self.booking_data(),
             )
+
+        repository_add.assert_called_once()
 
         detail = self.assert_error(
             response.status_code,
@@ -287,26 +291,29 @@ class TestApiErrors(TestCase):
             "internal-database-error",
             response.text,
         )
+        self.assertEqual(self.bookings.list_all(), [])
         self.session.commit.assert_not_called()
 
     def test_unexpected_error_returns_safe_response(self) -> None:
-        """Непредвиденная ошибка возвращает безопасный ответ 500."""
+        """Непредвиденная ошибка хранилища возвращает безопасный ответ 500."""
         with (
             TestClient(
                 self.app,
                 raise_server_exceptions=False,
             ) as client,
             patch.object(
-                self.service,
-                "get_booking",
+                self.bookings,
+                "get",
                 side_effect=RuntimeError("internal-server-details"),
-            ),
+            ) as repository_get,
             self.assertLogs(
                 "marusya.api.errors",
                 level="ERROR",
             ),
         ):
             response = client.get(f"{API_PREFIX}/bookings/1")
+
+        repository_get.assert_called_once_with(1)
 
         detail = self.assert_error(
             response.status_code,
