@@ -61,6 +61,7 @@ class ConsoleApp:
         """Оборачивает действие клиента: своя сессия и сохранение в конце."""
 
         def run() -> None:
+            """Выполняет действие клиента в отдельной сессии."""
             with self.__session_factory() as session:
                 action(self.__client_factory(session))
                 session.commit()
@@ -73,6 +74,7 @@ class ConsoleApp:
         """Оборачивает действие администратора: своя сессия и сохранение в конце."""
 
         def run() -> None:
+            """Выполняет действие администратора в отдельной сессии."""
             with self.__session_factory() as session:
                 action(self.__admin_factory(session))
                 session.commit()
