@@ -354,6 +354,20 @@ class TestSqlRepositories(TestCase):
         self.session.rollback()
         self.assertEqual(self.bookings.list_all(), [])
 
+    def test_table_with_booking_cannot_be_deleted(self) -> None:
+        """Внешний ключ запрещает удаление столика с бронированием."""
+        self.bookings.add(make_booking(1, table_number=1))
+        self.session.commit()
+
+        row = self.session.get(db.DiningTable, 1)
+        self.session.delete(row)
+
+        with self.assertRaises(IntegrityError):
+            self.session.flush()
+
+        self.session.rollback()
+        self.assertIsNotNone(self.tables.get(1))
+
     def test_database_rejects_invalid_capacity(self) -> None:
         """Ограничение базы данных запрещает нулевую вместимость."""
         table = db.DiningTable(

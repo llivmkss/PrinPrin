@@ -24,15 +24,18 @@ def build_app() -> ConsoleApp:
     formatter = Formatter()
 
     def make_booking_service(session: Session) -> BookingService:
+        """Создаёт сервис бронирования с SQL-репозиториями общей сессии."""
         return BookingService(
             SqlTableRepository(session),
             SqlBookingRepository(session),
         )
 
     def make_client_menu(session: Session) -> ClientMenu:
+        """Создаёт меню клиента для переданной сессии."""
         return ClientMenu(console, RESTAURANT, make_booking_service(session), formatter)
 
     def make_admin_menu(session: Session) -> AdminMenu:
+        """Создаёт меню администратора для переданной сессии."""
         auth_service = AuthService(SqlAdminRepository(session), hasher)
         return AdminMenu(
             console, auth_service, make_booking_service(session), formatter

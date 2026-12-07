@@ -1,4 +1,4 @@
-\# Лабораторная работа 4
+# Лабораторная работа 4
 
 
 
@@ -6,13 +6,13 @@
 
 
 
-\## База данных
+## База данных
 
 
 
 ```
 
-docker run --name marusya-postgres -e POSTGRES\_USER=marusya -e POSTGRES\_PASSWORD=marusya -e POSTGRES\_DB=marusya -p 5432:5432 -v marusya\_pgdata:/var/lib/postgresql/data -d postgres:16
+docker run --name marusya-postgres -e POSTGRES_USER=marusya -e POSTGRES_PASSWORD=marusya -e POSTGRES_DB=marusya -p 5432:5432 -v marusya_pgdata:/var/lib/postgresql/data -d postgres:16
 
 ```
 
@@ -22,13 +22,13 @@ docker run --name marusya-postgres -e POSTGRES\_USER=marusya -e POSTGRES\_PASSWO
 
 
 
-Строка подключения берётся из переменной `DATABASE\_URL`, по умолчанию:
+Строка подключения берётся из переменной `DATABASE_URL`, по умолчанию:
 
 `postgresql+psycopg://marusya:marusya@localhost:5432/marusya`
 
 
 
-\## Миграции
+## Миграции
 
 
 
@@ -38,7 +38,7 @@ uv sync
 
 uv run alembic upgrade head
 
-uv run python -m marusya.seed\_db
+uv run python -m marusya.seed_db
 
 ```
 
@@ -48,7 +48,7 @@ uv run python -m marusya.seed\_db
 
 
 
-\## Запуск
+## Запуск
 
 
 
