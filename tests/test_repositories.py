@@ -2,16 +2,18 @@
 
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from marusya.database import models as db
-from marusya.database.base import Base
 from marusya.database.repositories import SqlAdminRepository
 from marusya.database.repositories import SqlBookingRepository
 from marusya.database.repositories import SqlTableRepository
@@ -22,6 +24,8 @@ from marusya.models import Table
 from marusya.repositories import InMemoryAdminRepository
 from marusya.repositories import InMemoryBookingRepository
 from marusya.repositories import InMemoryTableRepository
+
+ROOT = Path(__file__).resolve().parents[1]
 
 START = datetime(2030, 5, 12, 19, 0)
 
@@ -183,7 +187,11 @@ class TestSqlRepositories(TestCase):
         with self.engine.connect() as connection:
             connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
-        Base.metadata.create_all(self.engine)
+        with self.engine.begin() as connection:
+            config = Config(str(ROOT / "alembic.ini"))
+            config.set_main_option("script_location", str(ROOT / "migrations"))
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
 
         self.session = Session(self.engine)
         self.addCleanup(self.session.close)
