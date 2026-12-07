@@ -184,7 +184,10 @@ class AuthService:
 
     def login(self, login: str, password: str) -> Admin:
         """Возвращает администратора при верных данных, иначе бросает ошибку."""
-        admin = self.__admins.get_by_login(login.strip())
+        login = login.strip()
+        if "\x00" in login:
+            raise AuthenticationError("Неверный логин или пароль.")
+        admin = self.__admins.get_by_login(login)
         if admin is None or not self.__hasher.verify(password, admin.password_hash):
             raise AuthenticationError("Неверный логин или пароль.")
         return admin

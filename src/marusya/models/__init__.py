@@ -90,6 +90,8 @@ class Booking:
     def validate_name(raw: str) -> str:
         """Проверяет имя клиента и возвращает его без лишних пробелов."""
         name = raw.strip()
+        if "\x00" in name:
+            raise ValidationError("Имя не должно содержать нулевой символ.")
         if not name:
             raise ValidationError("Имя не может быть пустым.")
         if len(name) > _MAX_NAME_LENGTH:
